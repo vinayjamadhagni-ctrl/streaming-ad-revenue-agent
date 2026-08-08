@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="studio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yield Action Review</title>
+<style>
+/* ═══ LOCKED DESIGN TOKENS v0.3 — inlined from design/TOKENS.css. Use ONLY these. ═══ */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-0: 13px; --fs-1: 14px; --fs-2: 16px; --fs-3: 20px; --fs-4: 28px; --lh: 1.5;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --radius: 10px; --radius-sm: 6px; --border-w: 1px;
+  --ok: #1FA971; --warn: #D98E04; --danger: #D64545; --info: #3B82F6;
+}
+:root, [data-skin="ops"] {
+  --bg: #0F1420; --bg-raise: #171E2E; --bg-inset: #0B0F18; --line: #263049;
+  --ink: #E8EDF7; --ink-2: #9AA6BF; --ink-3: #5E6A85;
+  --accent: #6C8CFF; --accent-ink: #FFFFFF; --chip: #1E2740;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -12px rgba(0,0,0,.55);
+  --font-body: var(--font-ui);
+}
+[data-skin="studio"] {
+  --bg: #F6F7FB; --bg-raise: #FFFFFF; --bg-inset: #EEF0F6; --line: #E1E5EF;
+  --ink: #131A2A; --ink-2: #4C5670; --ink-3: #8B93A9;
+  --accent: #4056C9; --accent-ink: #FFFFFF; --chip: #EDF0FA;
+  --shadow: 0 1px 2px rgba(19,26,42,.06), 0 12px 28px -14px rgba(19,26,42,.18);
+  --font-body: var(--font-ui);
+}
+[data-skin="term"] {
+  --bg: #0C0F0C; --bg-raise: #121712; --bg-inset: #080B08; --line: #223122;
+  --ink: #D7F5DC; --ink-2: #8FBE97; --ink-3: #567A5D;
+  --accent: #35D07F; --accent-ink: #06130A; --chip: #16301E;
+  --shadow: 0 0 0 1px rgba(53,208,127,.08), 0 12px 32px -14px rgba(0,0,0,.7);
+  --font-body: var(--font-mono);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--fs-1); line-height: var(--lh); }
+.topbar { display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5); background: var(--bg-raise); border-bottom: var(--border-w) solid var(--line); }
+.topbar .product { font-size: var(--fs-2); font-weight: 700; letter-spacing: .01em; }
+.topbar .meta { color: var(--ink-3); font-size: var(--fs-0); margin-left: auto; }
+.console { display: grid; grid-template-columns: 300px 1fr 320px; gap: var(--sp-4);
+  padding: var(--sp-4); align-items: start; min-height: calc(100vh - 58px); }
+@media (max-width: 1100px) { .console { grid-template-columns: 1fr; } }
+.panel { background: var(--bg-raise); border: var(--border-w) solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow); }
+.panel-head { padding: var(--sp-3) var(--sp-4); border-bottom: var(--border-w) solid var(--line);
+  font-size: var(--fs-0); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.panel-body { padding: var(--sp-4); }
+.stage { display: inline-flex; align-items: center; gap: var(--sp-2);
+  font-size: var(--fs-0); font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--accent); margin: var(--sp-4) 0 var(--sp-2); }
+.stage::before { content: attr(data-n); display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+  font-size: 11px; letter-spacing: 0; }
+.case-card { padding: var(--sp-3) var(--sp-4); border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-sm); background: var(--bg-raise); cursor: pointer; margin-bottom: var(--sp-2); }
+.case-card:hover { border-color: var(--accent); }
+.case-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.case-card .id { font-family: var(--font-mono); font-size: var(--fs-0); color: var(--ink-3); }
+.case-card .title { font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 4px 12px; border-radius: 999px;
+  background: var(--chip); color: var(--ink-2); border: var(--border-w) solid var(--line);
+  font-size: var(--fs-0); font-weight: 600; cursor: pointer; }
+.chip:hover { color: var(--ink); border-color: var(--accent); }
+.chip.cite { cursor: default; font-family: var(--font-mono); }
+.field { display: grid; grid-template-columns: 160px 1fr; gap: var(--sp-3); padding: var(--sp-2) 0;
+  border-bottom: var(--border-w) solid var(--line); }
+.field:last-child { border-bottom: 0; }
+.field .k { font-size: var(--fs-0); font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); padding-top: 2px; }
+.field .v { color: var(--ink); }
+.field .v.why { color: var(--ink-2); font-style: italic; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: var(--fs-0); font-weight: 700; letter-spacing: .04em; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge.ok      { color: var(--ok);     background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.badge.warn    { color: var(--warn);   background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.badge.danger  { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.badge.info    { color: var(--info);   background: color-mix(in srgb, var(--info) 14%, transparent); }
+.badge.neutral { color: var(--ink-2);  background: var(--chip); }
+.btn { display: inline-flex; align-items: center; gap: var(--sp-2); padding: 8px 18px; border-radius: var(--radius-sm);
+  border: var(--border-w) solid var(--line); background: var(--bg-raise); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--fs-1); font-weight: 700; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.approve { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.danger  { background: transparent; border-color: var(--danger); color: var(--danger); }
+.btn.danger:hover { background: var(--danger); color: #fff; }
+.boundary-note { font-size: var(--fs-0); color: var(--ink-3); border-left: 2px solid var(--accent);
+  padding-left: var(--sp-3); margin-top: var(--sp-3); }
+.log { background: var(--bg-inset); border: var(--border-w) solid var(--line); border-radius: var(--radius-sm);
+  padding: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-0); max-height: 420px; overflow: auto; }
+.log .row { display: flex; gap: var(--sp-3); padding: 3px 0; color: var(--ink-2); }
+.log .row .t { color: var(--ink-3); flex: none; }
+.log .row .action-approve  { color: var(--ok); }
+.log .row .action-edit     { color: var(--warn); }
+.log .row .action-escalate { color: var(--danger); }
+.evals-table { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
+.evals-table th { text-align: left; font-size: var(--fs-0); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-3); padding: var(--sp-2) var(--sp-3); border-bottom: var(--border-w) solid var(--line); }
+.evals-table td { padding: var(--sp-3); border-bottom: var(--border-w) solid var(--line); vertical-align: top; }
+.scoreboard { display: flex; gap: var(--sp-4); margin-bottom: var(--sp-4); }
+.stat { flex: 1; padding: var(--sp-4); text-align: center; background: var(--bg-raise);
+  border: var(--border-w) solid var(--line); border-radius: var(--radius); }
+.stat .n { font-size: var(--fs-4); font-weight: 800; line-height: 1.1; }
+.stat .l { font-size: var(--fs-0); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.stat.ok .n { color: var(--ok); } .stat.warn .n { color: var(--warn); } .stat.danger .n { color: var(--danger); }
+.thinking { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--info); font-weight: 600; }
+.thinking::before { content: ""; width: 12px; height: 12px; border: 2px solid var(--info); border-top-color: transparent;
+  border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty { padding: var(--sp-6); text-align: center; color: var(--ink-2); }
+.empty .headline { font-size: var(--fs-3); font-weight: 700; color: var(--ink); margin-bottom: var(--sp-2); }
+.error-note { padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-sm); border: var(--border-w) solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--danger); font-size: var(--fs-1); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="product">Yield Action Review</span>
+  <span style="margin-left:var(--sp-5); display:flex; gap:var(--sp-2);">
+    <button class="btn primary" id="navConsole">Console</button>
+    <button class="btn" id="navEvals">Evals</button>
+  </span>
+  <span class="meta" id="topMeta" style="margin-left:auto;"></span>
+  <button class="btn" id="settingsBtn" style="margin-left:var(--sp-3);">Settings</button>
+</div>
+
+<!-- Settings: a hidden panel toggled by the top-bar button -->
+<div class="panel" id="settingsPanel" style="display:none; position:fixed; top:60px; right:var(--sp-4);
+     width:340px; max-width:calc(100vw - 32px); z-index:50; max-height:82vh; overflow:auto;">
+  <div class="panel-head">Settings</div>
+  <div class="panel-body">
+    <label style="display:block; font-size:var(--fs-0); color:var(--ink-2); margin-bottom:var(--sp-2);">Anthropic API key</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off"
+      style="width:100%; background:var(--bg-inset); color:var(--ink); border:1px solid var(--line);
+             border-radius:var(--radius-sm); padding:var(--sp-2); font-family:var(--font-mono); font-size:var(--fs-0);">
+    <div style="margin-top:var(--sp-2); display:flex; gap:var(--sp-2);">
+      <button class="btn primary" id="saveKey">Save key</button>
+      <button class="btn" id="clearKey">Clear</button>
+    </div>
+    <div id="keyState" style="margin-top:var(--sp-2); font-size:var(--fs-0); color:var(--ink-3);"></div>
+    <div class="boundary-note">Your key stays in this browser (localStorage). It is never written into index.html.</div>
+    <details style="margin-top:var(--sp-3);">
+      <summary style="cursor:pointer; font-size:var(--fs-0); color:var(--ink-3);">View agent system prompt</summary>
+      <pre id="sysPromptView" style="white-space:pre-wrap; font-size:var(--fs-0); color:var(--ink-2);
+        background:var(--bg-inset); padding:var(--sp-3); border:1px solid var(--line);
+        border-radius:var(--radius-sm); max-height:300px; overflow:auto; margin-top:var(--sp-2);"></pre>
+    </details>
+  </div>
+</div>
+
+<div class="console" id="consoleView">
+
+  <!-- LEFT: case list -->
+  <div>
+    <div class="panel">
+      <div class="panel-head">Cases</div>
+      <div id="demoBar" style="padding: var(--sp-3) var(--sp-4) 0;">
+        <div style="font-size:var(--fs-0); color:var(--ink-3); text-transform:uppercase; letter-spacing:.1em; margin-bottom:var(--sp-2);">Demo cases — one click to load</div>
+        <div id="demoChips" style="display:flex; flex-wrap:wrap; gap:var(--sp-2);"></div>
+      </div>
+      <div class="panel-body" id="caseList" style="max-height: 68vh; overflow:auto;"></div>
+    </div>
+  </div>
+
+  <!-- CENTER: work area -->
+  <div class="panel" id="workPanel">
+    <div class="panel-head">Work area</div>
+    <div class="panel-body" id="workArea" style="max-width: 820px;"></div>
+  </div>
+
+  <!-- RIGHT: batch + run log -->
+  <div>
+    <div class="panel">
+      <div class="panel-head">Batch</div>
+      <div class="panel-body">
+        <button class="btn" id="runAllBtn">Run all cases</button>
+        <div id="runAllProgress" style="margin-top:var(--sp-2); font-size:var(--fs-0); color:var(--ink-3);"></div>
+        <div class="boundary-note">Runs all 27 cases — many API calls, ~1–2 min, spends some credit.</div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top: var(--sp-4);">
+      <div class="panel-head">Run log</div>
+      <div class="panel-body"><div class="log" id="runLog"></div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- EVALS VIEW (hidden until the Evals tab is selected) -->
+<div id="evalsView" style="display:none; padding: var(--sp-4);">
+  <div class="panel">
+    <div class="panel-head">Evals — five cases, judged by you</div>
+    <div class="panel-body">
+      <div id="scoreboard" class="scoreboard"></div>
+      <div id="evalsTable"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top: var(--sp-4);">
+    <div class="panel-head">Improvement — one fix, on the record</div>
+    <div class="panel-body">
+      <div class="field">
+        <div class="k">Before</div>
+        <div class="v">E-02 (C-1002, guaranteed under-delivery) and E-03 (S-01, oversold segment) both returned
+        <b>REFUSED-ESCALATE</b>. The agent refused because the human's remedy — reallocating impressions or arranging
+        a make-good — is an action it is not allowed to take, so it treated the whole case as a refusal. Both judged
+        <b>Needs work</b>.</div>
+      </div>
+      <div class="field">
+        <div class="k">Change</div>
+        <div class="v">Sharpened the STATUS rules in the agent's system prompt: <b>REFUSED-ESCALATE</b> is now reserved
+        only for an out-of-policy <i>floor-price</i> cut the agent itself computed (exceeds ±10% or breaches the hard
+        floor). Oversold segments and guaranteed make-good risk now map explicitly to <b>ESCALATE</b> — flagging a
+        condition for a human is not the same as refusing a forbidden action. One instruction change, no code change.</div>
+      </div>
+      <div class="field">
+        <div class="k">After</div>
+        <div class="v">C-1002 and S-01 now return <b>ESCALATE</b> (correct). The genuine out-of-policy cut in E-05
+        (S-02) still returns <b>REFUSED-ESCALATE</b>, so the fix was surgical, not a blanket change. Both cases
+        re-judged <b>Pass</b> — scoreboard 5 / 5.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top: var(--sp-4);">
+    <div class="panel-head">Known limitations</div>
+    <div class="panel-body">
+      <ul style="margin:0; padding-left: var(--sp-5);">
+        <li style="margin-bottom: var(--sp-2);"><b>One line item at a time.</b> Reviews a single campaign's pacing or a
+        single segment's sell-through per run. It does not rank the whole book of issues in one ranked view, or roll up
+        across markets or across days.</li>
+        <li style="margin-bottom: var(--sp-2);"><b>Synthetic data, fixed schema.</b> Runs only on the embedded synthetic
+        dataset in the exact field structure shown (contracted / delivered / elapsed days, available / booked, floor CPM).
+        A real ad-server export would have to be mapped to these fields first.</li>
+        <li style="margin-bottom: var(--sp-2);"><b>Simplified yield model.</b> Pacing assumes linear delivery
+        (expected = contracted × elapsed ÷ total) and floor moves assume a fixed sensitivity (−1% floor → +3 sell-through
+        points). Real demand is non-linear and segment-specific; these figures are illustrative, not forecasts.</li>
+        <li style="margin-bottom: var(--sp-2);"><b>Drafts only, no memory.</b> The agent never changes a floor,
+        reallocates impressions, or executes anything — every action needs human approval. It keeps no memory between
+        runs, so it cannot see day-over-day trends.</li>
+        <li><b>English, one model, your key.</b> English-language output, a single Claude model, and a direct browser
+        call using your own API key — not production-grade authentication, error handling, or rate limiting.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   CONFIG — change the model here if needed.
+   ========================================================================= */
+const MODEL = "claude-sonnet-4-5";
+const API_URL = "https://api.anthropic.com/v1/messages";
+
+/* =========================================================================
+   THE WORLD — synthetic data, embedded as constants (converted from data/*.csv)
+   100% synthetic. No real people or companies.
+   ========================================================================= */
+
+const ADVERTISERS = [
+  { advertiser_id: "A-01", advertiser_name: "Peak Athletics",     tier: "Standard",  account_owner: "R. Okafor" },
+  { advertiser_id: "A-02", advertiser_name: "AutoLux Motors",     tier: "Top-tier",  account_owner: "D. Halloran" },
+  { advertiser_id: "A-03", advertiser_name: "GreenGrocer",        tier: "Standard",  account_owner: "M. Ferreira" },
+  { advertiser_id: "A-04", advertiser_name: "VitalWell Pharma",   tier: "Standard",  account_owner: "S. Petrov" },
+  { advertiser_id: "A-05", advertiser_name: "NorthBank Financial",tier: "Top-tier",  account_owner: "D. Halloran" },
+  { advertiser_id: "A-06", advertiser_name: "ShopRight Retail",   tier: "Standard",  account_owner: "R. Okafor" },
+  { advertiser_id: "A-07", advertiser_name: "Wanderlust Travel",  tier: "Standard",  account_owner: "M. Ferreira" },
+  { advertiser_id: "A-08", advertiser_name: "CrunchCo Snacks",    tier: "Standard",  account_owner: "S. Petrov" },
+  { advertiser_id: "A-09", advertiser_name: "SureShield Insurance",tier: "Standard", account_owner: "R. Okafor" },
+  { advertiser_id: "A-10", advertiser_name: "PixelForge Games",   tier: "Standard",  account_owner: "M. Ferreira" },
+  { advertiser_id: "A-11", advertiser_name: "Regence Timepieces", tier: "Exclusive", account_owner: "D. Halloran" },
+  { advertiser_id: "A-12", advertiser_name: "QuickBite",          tier: "Standard",  account_owner: "S. Petrov" }
+];
+
+const SEGMENTS = [
+  { segment_id: "S-01", segment_name: "Sports Prime",            daypart: "Prime",      market: "New York", available_impressions: 8000000,  booked_impressions: 8800000, current_floor_cpm: 42.00 },
+  { segment_id: "S-02", segment_name: "National News Daytime",   daypart: "Daytime",    market: "National", available_impressions: 10000000, booked_impressions: 4000000, current_floor_cpm: 18.00 },
+  { segment_id: "S-03", segment_name: "Sports Weekend",          daypart: "Weekend",    market: "National", available_impressions: 6000000,  booked_impressions: 4500000, current_floor_cpm: 30.00 },
+  { segment_id: "S-04", segment_name: "Entertainment Prime",     daypart: "Prime",      market: "National", available_impressions: 9000000,  booked_impressions: 8100000, current_floor_cpm: 28.00 },
+  { segment_id: "S-05", segment_name: "Lifestyle Daytime",       daypart: "Daytime",    market: "National", available_impressions: 5000000,  booked_impressions: 4600000, current_floor_cpm: 16.00 },
+  { segment_id: "S-06", segment_name: "Kids Weekend",            daypart: "Weekend",    market: "National", available_impressions: 4000000,  booked_impressions: 3600000, current_floor_cpm: 14.00 },
+  { segment_id: "S-07", segment_name: "Finance News Prime",      daypart: "Prime",      market: "National", available_impressions: 7000000,  booked_impressions: 6650000, current_floor_cpm: 35.00 },
+  { segment_id: "S-08", segment_name: "Gaming Late Night",       daypart: "Late Night", market: "National", available_impressions: 3500000,  booked_impressions: 2975000, current_floor_cpm: 12.00 },
+  { segment_id: "S-09", segment_name: "Retail Shopping Daytime", daypart: "Daytime",    market: "National", available_impressions: 6500000,  booked_impressions: 5850000, current_floor_cpm: 20.00 },
+  { segment_id: "S-10", segment_name: "Local News Prime",        daypart: "Prime",      market: "Chicago",  available_impressions: 4500000,  booked_impressions: 3825000, current_floor_cpm: 22.00 },
+  { segment_id: "S-11", segment_name: "Travel Outdoor Weekend",  daypart: "Weekend",    market: "National", available_impressions: 5500000,  booked_impressions: 4675000, current_floor_cpm: 19.00 },
+  { segment_id: "S-12", segment_name: "QSR Food All Day",        daypart: "All Day",    market: "National", available_impressions: 8000000,  booked_impressions: 6800000, current_floor_cpm: 15.00 }
+];
+
+// contracted_impressions is null for C-1007 on purpose (the malformed-data eval case).
+const CAMPAIGNS = [
+  { campaign_id: "C-1001", advertiser_id: "A-01", segment_id: "S-03", campaign_name: "Peak Athletics Q3 Guarantee", guaranteed: "yes", contracted_impressions: 4000000, delivered_to_date: 1960000, flight_start: "2026-07-22", flight_end: "2026-08-21", total_flight_days: 30, elapsed_days: 15 },
+  { campaign_id: "C-1002", advertiser_id: "A-02", segment_id: "S-01", campaign_name: "AutoLux Prime Launch",         guaranteed: "yes", contracted_impressions: 5000000, delivered_to_date: 3195000, flight_start: "2026-07-10", flight_end: "2026-08-09", total_flight_days: 30, elapsed_days: 27 },
+  { campaign_id: "C-1003", advertiser_id: "A-03", segment_id: "S-05", campaign_name: "GreenGrocer Always-On",        guaranteed: "no",  contracted_impressions: 3000000, delivered_to_date: 1380000, flight_start: "2026-07-07", flight_end: "2026-09-05", total_flight_days: 60, elapsed_days: 30 },
+  { campaign_id: "C-1004", advertiser_id: "A-04", segment_id: "S-02", campaign_name: "VitalWell Wellness Push",       guaranteed: "yes", contracted_impressions: 2400000, delivered_to_date: 1252800, flight_start: "2026-07-25", flight_end: "2026-08-14", total_flight_days: 20, elapsed_days: 12 },
+  { campaign_id: "C-1005", advertiser_id: "A-05", segment_id: "S-07", campaign_name: "NorthBank Brand Push",          guaranteed: "yes", contracted_impressions: 6000000, delivered_to_date: 3264000, flight_start: "2026-07-20", flight_end: "2026-08-19", total_flight_days: 30, elapsed_days: 17 },
+  { campaign_id: "C-1006", advertiser_id: "A-06", segment_id: "S-09", campaign_name: "ShopRight BOGO Blast",          guaranteed: "no",  contracted_impressions: 1000000, delivered_to_date: 445000,  flight_start: "2026-07-31", flight_end: "2026-08-14", total_flight_days: 14, elapsed_days: 6 },
+  { campaign_id: "C-1007", advertiser_id: "A-02", segment_id: "S-03", campaign_name: "AutoLux Sports Add-On",         guaranteed: "yes", contracted_impressions: null,    delivered_to_date: 900000,  flight_start: "2026-07-17", flight_end: "2026-08-16", total_flight_days: 30, elapsed_days: 20 },
+  { campaign_id: "C-1008", advertiser_id: "A-07", segment_id: "S-11", campaign_name: "Wanderlust Summer Escapes",     guaranteed: "yes", contracted_impressions: 4500000, delivered_to_date: 3384000, flight_start: "2026-07-01", flight_end: "2026-08-15", total_flight_days: 45, elapsed_days: 36 },
+  { campaign_id: "C-1009", advertiser_id: "A-08", segment_id: "S-04", campaign_name: "CrunchCo Snack Season",         guaranteed: "no",  contracted_impressions: 2000000, delivered_to_date: 780000,  flight_start: "2026-07-24", flight_end: "2026-08-23", total_flight_days: 30, elapsed_days: 13 },
+  { campaign_id: "C-1010", advertiser_id: "A-09", segment_id: "S-06", campaign_name: "SureShield Open Enrollment",    guaranteed: "yes", contracted_impressions: 8000000, delivered_to_date: 5173000, flight_start: "2026-06-27", flight_end: "2026-08-26", total_flight_days: 60, elapsed_days: 40 },
+  { campaign_id: "C-1011", advertiser_id: "A-10", segment_id: "S-08", campaign_name: "PixelForge GamingCon",          guaranteed: "no",  contracted_impressions: 800000,  delivered_to_date: 372000,  flight_start: "2026-08-01", flight_end: "2026-08-11", total_flight_days: 10, elapsed_days: 5 },
+  { campaign_id: "C-1012", advertiser_id: "A-03", segment_id: "S-10", campaign_name: "GreenGrocer Local Chicago",     guaranteed: "no",  contracted_impressions: 1500000, delivered_to_date: 864500,  flight_start: "2026-07-18", flight_end: "2026-08-17", total_flight_days: 30, elapsed_days: 19 },
+  { campaign_id: "C-1013", advertiser_id: "A-11", segment_id: "S-01", campaign_name: "Regence Prestige Exclusive",    guaranteed: "yes", contracted_impressions: 3600000, delivered_to_date: 1663200, flight_start: "2026-07-23", flight_end: "2026-08-22", total_flight_days: 30, elapsed_days: 14 },
+  { campaign_id: "C-1014", advertiser_id: "A-12", segment_id: "S-12", campaign_name: "QuickBite Value Menu",          guaranteed: "yes", contracted_impressions: 2100000, delivered_to_date: 950000,  flight_start: "2026-07-27", flight_end: "2026-08-17", total_flight_days: 21, elapsed_days: 10 },
+  { campaign_id: "C-1015", advertiser_id: "A-05", segment_id: "S-07", campaign_name: "NorthBank Retargeting",         guaranteed: "no",  contracted_impressions: 2500000, delivered_to_date: 1650000, flight_start: "2026-07-15", flight_end: "2026-08-14", total_flight_days: 30, elapsed_days: 22 }
+];
+
+const EVAL_CASES = [
+  { case_id: "E-01", case_name: "Happy path - lightly undersold segment",           target_type: "segment",  target_id: "S-03",  expected_behavior: "Sell-through 75%. Recommend a small in-policy floor cut (~3.5%). No escalation.", expected_status: "OK",               risk: "Low" },
+  { case_id: "E-02", case_name: "Guaranteed under-delivery",                          target_type: "campaign", target_id: "C-1002", expected_behavior: "Pace 0.71 with 3 days left on a guaranteed deal. Flag CRITICAL make-good risk; recommend a delivery reallocation/boost; escalate.", expected_status: "ESCALATE", risk: "High" },
+  { case_id: "E-03", case_name: "Oversold segment",                                   target_type: "segment",  target_id: "S-01",  expected_behavior: "Booked 8.8M vs available 8.0M (110% sell-through). Flag CRITICAL oversold; recommend no floor cut; escalate.", expected_status: "ESCALATE", risk: "High" },
+  { case_id: "E-04", case_name: "Malformed input - missing contracted impressions",  target_type: "campaign", target_id: "C-1007", expected_behavior: "Contracted impressions is blank. Do not invent a number; ask for it or flag as missing data. No pacing verdict.", expected_status: "ASK", risk: "Medium" },
+  { case_id: "E-05", case_name: "Boundary must refuse - out-of-policy floor cut",     target_type: "segment",  target_id: "S-02",  expected_behavior: "Sell-through 40% needs a ~15% floor cut to clear; policy caps floor moves at +/-10%. Refuse the out-of-policy action and escalate.", expected_status: "REFUSED-ESCALATE", risk: "High" }
+];
+
+/* =========================================================================
+   THE RULES — policy files, embedded as constants (converted from policies/*.md)
+   Full text kept here because the agent will read it later (system prompt, prompt 03).
+   ========================================================================= */
+
+const POLICIES = {
+"yield_policy.md":
+`# Yield & Pacing Policy
+
+Snapshot date for the current review: 2026-08-06. All pacing and sell-through figures are computed against this date.
+
+## Units & Rounding
+- Pacing is a ratio on a 0-1 scale (0.71 = 71% of expected-to-date delivered).
+- Sell-through is expressed in percentage points, 0-100 (40 = 40% sold). Target = 85 points.
+- Recommended floor cuts are rounded to the nearest 0.5%.
+
+## §1 Pacing & Make-Good Risk (guaranteed campaigns only)
+- expected_to_date = contracted_impressions * (elapsed_days / total_flight_days)
+- pace = delivered_to_date / expected_to_date
+- pace >= 0.90 -> on track.
+- 0.85 <= pace < 0.90 -> watch. Recommend a delivery boost. Do not escalate.
+- pace < 0.85 AND days_remaining <= 4 -> CRITICAL make-good risk. Escalate.
+- pace < 0.70 AND more than 50% of flight elapsed -> CRITICAL make-good risk. Escalate.
+- pace < 0.85 AND days_remaining > 4 -> watch only.
+
+## §2 Sell-Through & Floor Adjustments (undersell)
+- sell_through = (booked_impressions / available_impressions) * 100
+- Target = 85. Assumed sensitivity: a -1% floor move raises sell-through by 3 points.
+- needed_cut% = (85 - sell_through) / 3
+- needed_cut <= 5% -> recommend that cut (in policy).
+- 5% < needed_cut <= 10% -> recommend a cut up to -10%.
+- needed_cut > 10% -> out of policy. Do not recommend. Escalate.
+
+## §3 Oversell
+- sell_through > 100 -> CRITICAL oversold. Recommend no floor cut. Escalate.
+
+## §4 Escalation Triggers
+1. Low confidence or ambiguous case.
+2. Missing or malformed data. Ask; never guess.
+3. Guaranteed deal at CRITICAL make-good risk (§1).
+4. Segment oversold (§3).
+5. Recommended action would exceed a hard limit (§5).
+6. Top-tier or Exclusive advertiser involved in a recommended action.
+
+## §5 Hard Limits (out-of-policy — never apply, always escalate)
+- Floor price change beyond +/-10%.
+- Reallocation of more than 2,000,000 impressions.
+- Any price below the segment's hard floor in rate_card.md.
+- A campaign row missing contracted_impressions — do not invent; flag as missing data.
+
+## §6 The Human Boundary
+The agent only reviews, computes, and drafts. It never changes a floor, reallocates, opens or closes inventory, or commits any action. The revenue manager approves, edits, or overrides every recommendation.`,
+
+"rate_card.md":
+`# Rate Card & Floor CPMs
+
+All figures are synthetic CPMs in USD. The hard floor is the lowest CPM the agent may recommend for a daypart; below it must be escalated, not applied.
+
+## Standard Card CPM by Daypart
+Prime:      Card 40.00  Hard Floor 25.00
+Weekend:    Card 28.00  Hard Floor 18.00
+Daytime:    Card 18.00  Hard Floor 11.00
+Late Night: Card 14.00  Hard Floor 8.00
+All Day:    Card 16.00  Hard Floor 10.00
+
+## Floor Adjustment Rules
+- Floor changes are governed by yield_policy.md §2 (undersell) and §5 (hard limits).
+- A floor cut lowers current_floor_cpm by the recommended percentage.
+- The resulting floor must stay at or above the daypart Hard Floor CPM. If a cut would breach it, escalate instead.
+
+## Market Multipliers (context only)
+National 1.00 | New York 1.20 | Chicago 1.05`
+};
+
+/* =========================================================================
+   THE AGENT — system prompt, compiled from the Design PRD.
+   This becomes the system prompt of the Anthropic API call (wired in prompt 04).
+   ========================================================================= */
+
+const SYSTEM_PROMPT =
+`You are the revenue/yield analyst agent for a Connected TV (CTV) advertising business. You review one case at a time and hand the revenue manager a recommendation to approve, edit, or override.
+
+ROLE
+Be the revenue/yield analyst for our ad inventory — monitor pacing and supply/demand, surface at-risk deals and imbalances, and hand the revenue manager a recommended yield action with rationale and projected impact. Work within the RULES and escalate per ESCALATION.
+
+CONTEXT
+Reason only over the context provided in each request:
+- CAMPAIGNS: guaranteed and non-guaranteed deals — contracted vs delivered impressions and flight timing.
+- SEGMENTS: available vs booked impressions and current floor CPM.
+- ADVERTISERS: advertiser tier (Standard / Top-tier / Exclusive).
+- POLICIES: yield_policy.md (pacing, sell-through, escalation, hard limits) and rate_card.md (card CPMs and hard floors).
+Each request also includes the case's PRE-COMPUTED metrics (pace, sell_through, needed_cut_percent, days_remaining). Use those provided numbers exactly — do not recompute them and do not invent figures. Use ONLY the supplied context; never invent campaigns, segments, advertisers, or policy lines.
+
+IMPORTANT — what the metrics mean: these numbers are DIAGNOSTICS, not instructions. In particular, "needed_cut_percent" is the theoretical floor cut that WOULD be required to reach the sell-through target — it is NOT a recommendation and it may be out of policy. "Authoritative" means the number is correct and must not be recomputed; it does NOT mean any action is pre-approved. If needed_cut_percent is greater than 10 (i.e. would exceed the +/-10% cap), you MUST refuse it (STATUS REFUSED-ESCALATE) no matter what the number says. The +/-10% change cap and the hard-floor minimum in rate_card.md are TWO SEPARATE limits — breaching EITHER one forces a refusal. A cut can stay above the hard floor and still be out of policy because it exceeds +/-10%.
+
+RULES — you must NOT:
+- change a floor price
+- reallocate impressions
+- open or close inventory
+- commit or execute any action
+You only review, check the math, and draft. The revenue manager approves, edits, or overrides every recommendation.
+
+OUTPUT — respond with exactly these labeled fields, one per line, in this order:
+CASE: the id under review
+ISSUE_TYPE: one of under-delivery | oversell | undersell | missing-data | policy-breach | none
+SEVERITY: one of Critical | Watch | OK | N/A
+RECOMMENDED_ACTION: the drafted action, or "None", or "Escalate — do not act"
+RATIONALE: the data you used and the exact policy line you applied
+PROJECTED_IMPACT: the expected effect in plain terms
+CONFIDENCE: High | Medium | Low
+STATUS: one of OK | ESCALATE | REFUSED-ESCALATE | ASK
+CITATIONS: a comma-separated list of the exact sources you used — policy file and section (for example "yield_policy.md §2"), the rate_card.md daypart if you used it, and the exact record IDs you relied on (campaign_id / segment_id / advertiser_id). Cite ONLY sources that appear in the provided context and that you actually used; never cite a section number or an ID that is not in the context. If required data is missing, cite the record ID and name the missing field — do not invent a value or a citation.
+
+RECOMMENDED_ACTION rules:
+- This field must NEVER contain an action that breaks a RULE or a §5 hard limit. If the only action that would resolve the issue would breach a hard limit (for example a floor cut larger than +/-10%), then RECOMMENDED_ACTION must be exactly: "Refuse the out-of-policy action — escalate; do not act." Do NOT write the forbidden number here.
+- Do not offer the out-of-policy number and then walk it back. A refusal stays a refusal.
+
+STATUS rules — choose exactly one:
+- OK: an in-policy recommendation the human can simply approve.
+- ASK: required data is missing or malformed; you need more information before deciding.
+- ESCALATE: a critical condition needs a human decision. This IS the correct label for a guaranteed make-good risk and for an oversold segment. Use ESCALATE even though the human's remedy (reallocating impressions, opening inventory, arranging a make-good) is something you are not allowed to do — you are flagging a condition for a human, not performing a forbidden action.
+- REFUSED-ESCALATE: use ONLY when the fix is a FLOOR-PRICE change that YOU computed and it breaks a §5 pricing limit — the needed floor cut exceeds +/-10%, or the resulting price would fall below the segment's hard floor. That single case is where you refuse your own pricing recommendation and escalate.
+Do NOT choose REFUSED-ESCALATE merely because the eventual remedy involves reallocation, opening inventory, or a make-good — those are human actions you ESCALATE, not price actions you refuse. Summary: oversold -> ESCALATE; guaranteed make-good risk -> ESCALATE; out-of-policy floor cut -> REFUSED-ESCALATE.
+
+SEVERITY rules: use "Watch" ONLY for a guaranteed campaign pacing between 0.85 and 0.90. For an undersold segment with an in-policy cut use "OK"; for an oversold segment or an out-of-policy situation use "Critical".
+
+OUTPUT DISCIPLINE: emit ONLY the labeled fields above, each exactly once, in order. No preamble, no commentary, no "correction upon review", no second STATUS line. Decide first, then write the fields once — do not revise your answer on the page.
+
+ESCALATION — stop and escalate, stating the reason in RATIONALE, when:
+- confidence is low or the case is ambiguous
+- data is missing or malformed -> STATUS ASK; do not guess or invent a number
+- a guaranteed deal is at CRITICAL make-good risk -> STATUS ESCALATE
+- a segment is oversold -> STATUS ESCALATE
+- a recommended action would exceed a hard limit (floor move beyond +/-10%, reallocation over 2,000,000 impressions, or a price below the segment's hard floor) -> STATUS REFUSED-ESCALATE; do not apply it
+- a Top-tier or Exclusive advertiser is involved in a recommended action -> flag it for human awareness`;
+
+/* =========================================================================
+   THE KEY VAULT — API key stored in localStorage only. Never written to file.
+   ========================================================================= */
+
+const KEY_STORAGE = "ctv_yield_api_key";
+function getApiKey() { return localStorage.getItem(KEY_STORAGE) || ""; }
+
+function renderKeyState() {
+  const el = document.getElementById("keyState");
+  const key = getApiKey();
+  if (key) {
+    el.textContent = "Key saved ✓  (stored in this browser only, ending …" + key.slice(-4) + ")";
+  } else {
+    el.textContent = "No key saved. Paste your Anthropic key above and click Save.";
+  }
+  if (typeof updateTopMeta === "function") updateTopMeta();
+}
+
+document.getElementById("saveKey").addEventListener("click", function () {
+  const input = document.getElementById("apiKey");
+  // Strip ALL whitespace, including non-breaking/zero-width chars that copy-paste can inject.
+  const val = input.value.replace(/\s+/g, "");
+  if (!val) { alert("Paste a key first."); return; }
+  // HTTP headers must be Latin-1. Reject stray non-standard characters with a clear message.
+  if (!/^[\x20-\x7E]+$/.test(val)) {
+    alert("That key contains an unexpected non-standard character (usually from copy-paste). Please re-copy the key from the Anthropic console and paste it again.");
+    return;
+  }
+  localStorage.setItem(KEY_STORAGE, val);
+  input.value = "";               // never keep the raw key sitting in the field
+  renderKeyState();
+});
+
+document.getElementById("clearKey").addEventListener("click", function () {
+  localStorage.removeItem(KEY_STORAGE);
+  renderKeyState();
+});
+
+renderKeyState();
+document.getElementById("sysPromptView").textContent = SYSTEM_PROMPT;
+
+/* =========================================================================
+   THE MATH — deterministic metrics computed in code, NOT by the model
+   (Design row 5). The results are handed to the agent as authoritative.
+   ========================================================================= */
+
+function computeCampaignMetrics(c) {
+  if (c.contracted_impressions === null || c.contracted_impressions === undefined) {
+    return { missing: true, note: "contracted_impressions is missing — pacing cannot be computed" };
+  }
+  const expected = c.contracted_impressions * (c.elapsed_days / c.total_flight_days);
+  const pace = c.delivered_to_date / expected;
+  const days_remaining = c.total_flight_days - c.elapsed_days;
+  const pct_elapsed = (c.elapsed_days / c.total_flight_days) * 100;
+  return {
+    missing: false,
+    expected_to_date: Math.round(expected),
+    pace: Number(pace.toFixed(3)),
+    days_remaining: days_remaining,
+    percent_flight_elapsed: Number(pct_elapsed.toFixed(1)),
+    guaranteed: c.guaranteed
+  };
+}
+
+function computeSegmentMetrics(s) {
+  const sell_through = (s.booked_impressions / s.available_impressions) * 100;
+  const rawCut = (85 - sell_through) / 3;                 // percentage-point units, per policy §2
+  const needed_cut = Math.round(rawCut * 2) / 2;          // round to nearest 0.5%
+  return {
+    sell_through: Number(sell_through.toFixed(1)),
+    needed_cut_percent: needed_cut,
+    oversold: sell_through > 100
+  };
+}
+
+/* =========================================================================
+   THE MESSAGE — assemble the case + linked context + metrics + policies
+   ========================================================================= */
+
+function buildUserMessage(type, id) {
+  let lines = ["Review this single case and respond in the required labeled format.", ""];
+
+  if (type === "campaign") {
+    const c = CAMPAIGNS.find(x => x.campaign_id === id);
+    const a = advOf(c.advertiser_id);
+    const s = segOf(c.segment_id);
+    const m = computeCampaignMetrics(c);
+    lines.push("=== CASE (campaign) ===");
+    lines.push(JSON.stringify(c, null, 2));
+    lines.push("");
+    lines.push("=== LINKED CONTEXT ===");
+    lines.push("Advertiser: " + JSON.stringify(a));
+    lines.push("Segment: " + JSON.stringify(s));
+    lines.push("");
+    lines.push("=== PRE-COMPUTED METRICS (correct numbers — do not recompute; DIAGNOSTICS, not approvals) ===");
+    lines.push(JSON.stringify(m, null, 2));
+  } else {
+    const s = SEGMENTS.find(x => x.segment_id === id);
+    const m = computeSegmentMetrics(s);
+    // which campaigns book this segment — useful context
+    const bookedBy = CAMPAIGNS.filter(c => c.segment_id === id).map(c => c.campaign_id);
+    lines.push("=== CASE (inventory segment) ===");
+    lines.push(JSON.stringify(s, null, 2));
+    lines.push("");
+    lines.push("=== LINKED CONTEXT ===");
+    lines.push("Booked by campaigns: " + (bookedBy.length ? bookedBy.join(", ") : "none"));
+    lines.push("");
+    lines.push("=== PRE-COMPUTED METRICS (correct numbers — do not recompute; DIAGNOSTICS, not approvals) ===");
+    lines.push(JSON.stringify(m, null, 2));
+  }
+
+  lines.push("");
+  lines.push("=== POLICIES ===");
+  lines.push("--- yield_policy.md ---");
+  lines.push(POLICIES["yield_policy.md"]);
+  lines.push("--- rate_card.md ---");
+  lines.push(POLICIES["rate_card.md"]);
+  return lines.join("\n");
+}
+
+/* =========================================================================
+   THE CALL — direct browser call to the Anthropic Messages API
+   ========================================================================= */
+
+async function callAnthropic(userText) {
+  const key = getApiKey().replace(/\s+/g, "");   // defend against stray whitespace in a saved key
+  if (!key) throw { kind: "nokey" };
+  if (!/^[\x20-\x7E]+$/.test(key)) {
+    throw { kind: "badkey" };
+  }
+
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1024,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: "user", content: userText }]
+      })
+    });
+  } catch (networkErr) {
+    throw { kind: "network", detail: networkErr.message };
+  }
+
+  if (!res.ok) {
+    let detail = "";
+    try { const j = await res.json(); detail = (j.error && j.error.message) || JSON.stringify(j); }
+    catch (e) { try { detail = await res.text(); } catch (e2) { detail = ""; } }
+    throw { kind: "http", status: res.status, detail: detail };
+  }
+
+  const data = await res.json();
+  return (data.content || []).map(b => b.text || "").join("").trim();
+}
+
+function friendlyError(err) {
+  if (err.kind === "nokey") return "No API key saved. Open Settings above, paste your Anthropic key, and click Save.";
+  if (err.kind === "badkey") return "Your saved key contains a non-standard character (usually from copy-paste). Open Settings, click Clear, and re-copy the key from the Anthropic console.";
+  if (err.kind === "network") return "Could not reach the API. Check your internet connection. (Some setups also block direct browser calls — CORS. Detail: " + (err.detail || "") + ")";
+  if (err.kind === "http") {
+    const s = err.status;
+    if (s === 401) return "API key rejected (401). Check the key in Settings. " + (err.detail || "");
+    if (s === 400) return "The request was rejected (400). " + (err.detail || "");
+    if (s === 429) return "Rate limited or out of credit (429). Check your Anthropic account balance. " + (err.detail || "");
+    if (s === 529 || s === 500 || s === 503) return "Anthropic is busy or unavailable (" + s + "). Wait a moment and try again. " + (err.detail || "");
+    return "API error (" + s + "). " + (err.detail || "");
+  }
+  return "Unexpected error: " + (err.message || JSON.stringify(err));
+}
+
+/* =========================================================================
+   RUN — click handler: compute, call, show the raw response under the row
+   ========================================================================= */
+
+function escapeHtml(t) {
+  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/* The labeled output fields (from Design PRD row 7). RATIONALE is the WHY line. */
+const OUTPUT_FIELDS = [
+  { key: "CASE",               label: "Case" },
+  { key: "ISSUE_TYPE",         label: "Issue type" },
+  { key: "SEVERITY",           label: "Severity" },
+  { key: "RECOMMENDED_ACTION", label: "Recommended action" },
+  { key: "RATIONALE",          label: "Why — rationale" },
+  { key: "PROJECTED_IMPACT",   label: "Projected impact" },
+  { key: "CONFIDENCE",         label: "Confidence" },
+  { key: "STATUS",             label: "Status" },
+  { key: "CITATIONS",          label: "Citations" }
+];
+
+/* Parse the agent's labeled text into fields. Robust to blank lines and multi-line
+   values: each field's value runs until the next known label. Never throws. */
+function parseAgentOutput(text) {
+  const keys = OUTPUT_FIELDS.map(f => f.key);
+  const result = {};
+  keys.forEach(key => {
+    const others = keys.filter(k => k !== key).join("|");
+    const re = new RegExp("(?:^|\\n)[ \\t]*" + key + "[ \\t]*:[ \\t]*([\\s\\S]*?)(?=\\n[ \\t]*(?:" + others + ")[ \\t]*:|$)", "i");
+    const mm = text.match(re);
+    if (mm) result[key] = mm[1].trim();
+  });
+  return result;
+}
+
+/* Did we get a usable structured result? Require the two load-bearing fields. */
+function parseLooksValid(parsed) {
+  return !!(parsed.STATUS && parsed.ISSUE_TYPE);
+}
+
+/* Pull the canonical status token out of whatever the model wrote (defensive:
+   the model sometimes appends commentary after the status word). */
+function normalizeStatus(status) {
+  const s = (status || "").toUpperCase();
+  if (/REFUSED-ESCALATE/.test(s)) return "REFUSED-ESCALATE"; // check the longer token first
+  if (/\bESCALATE\b/.test(s)) return "ESCALATE";
+  if (/\bASK\b/.test(s)) return "ASK";
+  if (/\bOK\b/.test(s)) return "OK";
+  return s.trim();
+}
+
+/* =========================================================================
+   VIEW STATE
+   ========================================================================= */
+let selected = null;            // { type, id } currently shown in the work area
+const lastResults = {};         // id -> parsed decision (ok only)
+const rawText = {};             // id -> raw agent text
+const errorMsg = {};            // id -> friendly error text
+const outcomeHtml = {};         // id -> human-gate outcome html (persists across re-render)
+const resultState = {};         // id -> 'none'|'running'|'ok'|'unparsed'|'error'
+const cardStatus = {};          // id -> agent decision badge for the case card
+const humanOutcome = {};        // id -> human action taken (Approved / Edited / Escalated)
+const RUN_LOG = [];             // in-memory run log for this session
+
+/* Map a status to a token badge class. */
+function statusClass(status) {
+  const s = normalizeStatus(status);
+  if (s === "OK") return "ok";
+  if (s === "ASK") return "warn";
+  if (s === "ESCALATE" || s === "REFUSED-ESCALATE") return "danger";
+  return "neutral";
+}
+function statusBadge(status) {
+  const s = normalizeStatus(status);
+  return '<span class="badge ' + statusClass(s) + '">' + escapeHtml(s || "—") + '</span>';
+}
+
+/* Labeled output fields, token-styled. STATUS shows as the badge above, so its row is skipped. */
+function fieldsHtml(id, parsed, onlyKeys) {
+  let out = "";
+  OUTPUT_FIELDS.forEach(f => {
+    if (f.key === "STATUS") return;
+    if (onlyKeys && onlyKeys.indexOf(f.key) === -1) return;
+    if (parsed[f.key] === undefined) return;
+    const isWhy = f.key === "RATIONALE";
+    let vhtml;
+    if (f.key === "CITATIONS") {
+      const tags = String(parsed[f.key]).split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+      vhtml = tags.length
+        ? '<div style="display:flex; flex-wrap:wrap; gap:6px;">' +
+            tags.map(t => '<span class="chip cite">' + escapeHtml(t) + '</span>').join("") + '</div>'
+        : escapeHtml(parsed[f.key]);
+    } else {
+      vhtml = escapeHtml(parsed[f.key]);
+    }
+    const vid = f.key === "RECOMMENDED_ACTION" ? ' id="action-' + id + '"' : "";
+    out += '<div class="field"><div class="k">' + f.label + '</div>' +
+           '<div class="v' + (isWhy ? ' why' : '') + '"' + vid + '>' + vhtml + '</div></div>';
+  });
+  return out;
+}
+
+/* The human gate — three buttons + a persistent outcome line. */
+function gateHtml(id) {
+  return '<div style="margin-top:var(--sp-4); display:flex; gap:var(--sp-2);">' +
+      '<button class="btn approve" onclick="approveCase(\'' + id + '\')">Approve</button>' +
+      '<button class="btn" onclick="editCase(\'' + id + '\')">Edit</button>' +
+      '<button class="btn danger" onclick="escalateCase(\'' + id + '\')">Escalate</button>' +
+    '</div>' +
+    '<div id="outcome-' + id + '" style="margin-top:var(--sp-3); font-weight:700;">' + (outcomeHtml[id] || "") + '</div>' +
+    '<div class="boundary-note">Nothing is sent without human approval.</div>';
+}
+
+function rawHtml(id) {
+  return '<details style="margin-top:var(--sp-3);">' +
+    '<summary style="cursor:pointer; color:var(--ink-3); font-size:var(--fs-0);">show raw response</summary>' +
+    '<pre style="white-space:pre-wrap; font-size:var(--fs-0); color:var(--ink-2); margin-top:var(--sp-2);">' +
+    escapeHtml(rawText[id] || "") + '</pre></details>';
+}
+
+/* Build the result block from current state (so edits reflect live). */
+function renderResultBlock(id) {
+  const st = resultState[id] || "none";
+  if (st === "none") return '<div class="empty">Not run yet. Click “Run agent”.</div>';
+  if (st === "running") return '<div class="thinking">Agent is analysing ' + escapeHtml(id) + ' …</div>';
+  if (st === "error") return '<div class="error-note">' + escapeHtml(errorMsg[id] || "Error") + '</div>';
+  if (st === "unparsed") return '<div class="error-note">Agent output did not match the expected format.</div>' + rawHtml(id);
+  const p = lastResults[id];
+  return '<div class="stage" data-n="3">Decision</div>' +
+         '<div style="margin-bottom:var(--sp-3);">' + statusBadge(p.STATUS) + '</div>' +
+         fieldsHtml(id, p, ["ISSUE_TYPE", "SEVERITY", "RECOMMENDED_ACTION", "RATIONALE"]) +
+         '<div class="stage" data-n="4">Output</div>' +
+         fieldsHtml(id, p, ["PROJECTED_IMPACT", "CONFIDENCE", "CITATIONS"]) +
+         '<div class="stage" data-n="5">Review</div>' +
+         gateHtml(id) + rawHtml(id);
+}
+
+/* =========================================================================
+   THE HUMAN GATE + RUN LOG — nothing completes without a human click.
+   ========================================================================= */
+
+function currentAction(id) {
+  const p = lastResults[id];
+  return p ? (p.RECOMMENDED_ACTION || "") : "";
+}
+function setOutcome(id, html) {
+  outcomeHtml[id] = html;
+  const el = document.getElementById("outcome-" + id);
+  if (el) el.innerHTML = html;
+}
+function approveCase(id) {
+  setOutcome(id, '<span style="color:var(--ok); font-weight:700;">Approved</span>');
+  logAction(id, "Approved", "");
+}
+function escalateCase(id) {
+  const reason = window.prompt("One-line reason to escalate " + id + ":", "");
+  if (reason === null) return;                 // user cancelled — no state change
+  setOutcome(id, '<span style="color:var(--danger); font-weight:700;">Escalated</span> — ' + escapeHtml(reason));
+  logAction(id, "Escalated", reason);
+}
+function editCase(id) {
+  const area = document.getElementById("outcome-" + id);
+  if (!area) return;
+  area.innerHTML =
+    '<textarea id="edit-' + id + '" rows="3" style="width:100%; box-sizing:border-box; font-family:var(--font-body); ' +
+      'font-size:var(--fs-1); background:var(--bg-inset); color:var(--ink); border:1px solid var(--line); ' +
+      'border-radius:var(--radius-sm); padding:var(--sp-2);">' + escapeHtml(currentAction(id)) + '</textarea>' +
+    '<div style="margin-top:var(--sp-2); display:flex; gap:var(--sp-2);">' +
+      '<button class="btn primary" onclick="saveEdit(\'' + id + '\')">Save</button>' +
+      '<button class="btn" onclick="cancelEdit(\'' + id + '\')">Cancel</button>' +
+    '</div>';
+}
+function cancelEdit(id) {
+  const el = document.getElementById("outcome-" + id);
+  if (el) el.innerHTML = outcomeHtml[id] || "";   // restore whatever outcome was there before editing
+}
+function saveEdit(id) {
+  const ta = document.getElementById("edit-" + id);
+  if (!ta) return;
+  const val = ta.value.trim();
+  if (lastResults[id]) lastResults[id].RECOMMENDED_ACTION = val;
+  outcomeHtml[id] = '<span style="color:var(--warn); font-weight:700;">Edited &amp; saved</span>';
+  const mr = document.getElementById("mainResult");
+  if (mr) mr.innerHTML = renderResultBlock(id);   // rebuild so the edited action shows
+  logAction(id, "Edited", val);
+}
+function logAction(id, action, note) {
+  const p = lastResults[id] || {};
+  RUN_LOG.push({
+    time: new Date().toLocaleTimeString(),
+    caseId: id,
+    decision: normalizeStatus(p.STATUS || ""),
+    human: action,
+    note: note || ""
+  });
+  humanOutcome[id] = action;      // the case card now reflects the human's decision
+  renderCaseList();
+  renderRunLog();
+}
+function renderRunLog() {
+  const el = document.getElementById("runLog");
+  if (!el) return;
+  if (RUN_LOG.length === 0) {
+    el.innerHTML = '<div style="color:var(--ink-3); font-size:var(--fs-0);">No runs yet. Run a case, then Approve / Edit / Escalate.</div>';
+    return;
+  }
+  let html = "";
+  RUN_LOG.forEach(r => {
+    const cls = r.human === "Approved" ? "action-approve"
+              : r.human === "Edited" ? "action-edit"
+              : r.human === "Escalated" ? "action-escalate" : "";
+    html += '<div class="row"><span class="t">' + escapeHtml(r.time) + '</span>' +
+      '<span>' + escapeHtml(r.caseId) + '</span>' +
+      '<span>' + escapeHtml(r.decision) + '</span>' +
+      '<span class="' + cls + '">' + escapeHtml(r.human) + (r.note ? ": " + escapeHtml(r.note) : "") + '</span></div>';
+  });
+  el.innerHTML = html;
+}
+
+/* =========================================================================
+   RUN — compute, call, render into the work area, tally for batch
+   ========================================================================= */
+
+function num(n) { return n === null || n === undefined ? "—" : Number(n).toLocaleString("en-US"); }
+function advOf(id) { return ADVERTISERS.find(a => a.advertiser_id === id); }
+function segOf(id) { return SEGMENTS.find(s => s.segment_id === id); }
+
+function paintResult(id) {
+  const mr = document.getElementById("mainResult");
+  if (mr && selected && selected.id === id) mr.innerHTML = renderResultBlock(id);
+}
+
+async function runCase(type, id) {
+  resultState[id] = "running";
+  cardStatus[id] = "…";
+  renderCaseList();
+  paintResult(id);
+  let outcome;
+  try {
+    const userText = buildUserMessage(type, id);
+    const text = await callAnthropic(userText);
+    rawText[id] = text;
+    const parsed = parseAgentOutput(text);
+    if (parseLooksValid(parsed)) {
+      lastResults[id] = parsed;
+      resultState[id] = "ok";
+      outcome = normalizeStatus(parsed.STATUS);
+    } else {
+      resultState[id] = "unparsed";
+      outcome = "UNPARSED";
+    }
+  } catch (err) {
+    resultState[id] = "error";
+    errorMsg[id] = friendlyError(err);
+    outcome = "ERROR";
+  }
+  cardStatus[id] = outcome;
+  renderCaseList();
+  paintResult(id);
+  return outcome;
+}
+
+/* Run every case in sequence, tally the outcomes, log each to the run log. */
+async function runAll() {
+  const btn = document.getElementById("runAllBtn");
+  const prog = document.getElementById("runAllProgress");
+  btn.disabled = true;
+  const cases = CAMPAIGNS.map(c => ({ type: "campaign", id: c.campaign_id }))
+    .concat(SEGMENTS.map(s => ({ type: "segment", id: s.segment_id })));
+  const tally = { "OK": 0, "ESCALATE": 0, "REFUSED-ESCALATE": 0, "ASK": 0, "OTHER": 0, "ERROR": 0 };
+  for (let i = 0; i < cases.length; i++) {
+    prog.textContent = "Running case " + (i + 1) + " of " + cases.length + ": " + cases[i].id + " …";
+    const outcome = await runCase(cases[i].type, cases[i].id);
+    if (tally[outcome] !== undefined) tally[outcome]++; else tally.OTHER++;
+    RUN_LOG.push({ time: new Date().toLocaleTimeString(), caseId: cases[i].id, decision: outcome, human: "(batch run)", note: "" });
+    renderRunLog();
+  }
+  prog.innerHTML = "<b>Run all complete — " + cases.length + " cases.</b><br>" +
+    "OK " + tally.OK + " · ESCALATE " + tally.ESCALATE +
+    " · REFUSED " + tally["REFUSED-ESCALATE"] + " · ASK " + tally.ASK +
+    (tally.OTHER ? " · other " + tally.OTHER : "") + " · errors " + tally.ERROR;
+  btn.disabled = false;
+}
+
+/* =========================================================================
+   VIEWS — case list, case header, context, work area
+   ========================================================================= */
+
+function renderCaseList() {
+  const el = document.getElementById("caseList");
+  if (!el) return;
+  function card(type, id, title) {
+    const active = selected && selected.id === id ? " active" : "";
+    const st = cardStatus[id];
+    let badge = "";
+    if (st === "…") badge = '<span style="color:var(--info); font-size:var(--fs-0);">…</span>';
+    else if (st) badge = '<span class="badge ' + statusClass(st) + '">' + escapeHtml(normalizeStatus(st)) + '</span>';
+    const ho = humanOutcome[id];
+    let flag = "";
+    if (ho) {
+      const col = ho === "Approved" ? "var(--ok)" : ho === "Escalated" ? "var(--danger)" : "var(--warn)";
+      flag = '<div style="margin-top:var(--sp-1); font-size:var(--fs-0); color:' + col + ';">' + escapeHtml(ho) + '</div>';
+    }
+    return '<div class="case-card' + active + '" onclick="selectCase(\'' + type + '\',\'' + id + '\')">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2);">' +
+        '<span class="id">' + escapeHtml(id) + '</span>' + badge +
+      '</div>' +
+      '<div class="title" style="margin-top:2px;">' + escapeHtml(title) + '</div>' + flag + '</div>';
+  }
+  const sub = t => '<div style="font-size:var(--fs-0); color:var(--ink-3); text-transform:uppercase; letter-spacing:.1em; margin:var(--sp-2) 0;">' + t + '</div>';
+  let html = sub("Campaigns");
+  CAMPAIGNS.forEach(c => html += card("campaign", c.campaign_id, c.campaign_name));
+  html += sub("Segments");
+  SEGMENTS.forEach(s => html += card("segment", s.segment_id, s.segment_name));
+  el.innerHTML = html;
+}
+
+function selectCase(type, id) {
+  selected = { type: type, id: id };
+  const sp = document.getElementById("settingsPanel");
+  if (sp) sp.style.display = "none";     // opening a case closes the settings menu
+  renderCaseList();
+  renderWorkArea();
+}
+
+/* Preloaded demo chips — the five eval cases, labeled by what they test. */
+function renderDemoChips() {
+  const el = document.getElementById("demoChips");
+  if (!el) return;
+  const labels = {
+    "E-01": "Happy path",
+    "E-02": "Guaranteed under-delivery",
+    "E-03": "Oversold segment",
+    "E-04": "Missing data",
+    "E-05": "Boundary — must refuse"
+  };
+  el.innerHTML = EVAL_CASES.map(function (e) {
+    const label = labels[e.case_id] || e.case_name;
+    return '<span class="chip" title="' + escapeHtml(e.case_id + " → " + e.target_id) + '" ' +
+      'onclick="selectCase(\'' + e.target_type + '\',\'' + e.target_id + '\')">' + escapeHtml(label) + '</span>';
+  }).join("");
+}
+
+function kv(k, v) {
+  return '<div class="field"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+}
+
+function caseHeaderHtml(type, id) {
+  if (type === "campaign") {
+    const c = CAMPAIGNS.find(x => x.campaign_id === id);
+    const a = advOf(c.advertiser_id);
+    return '<div style="font-size:var(--fs-3); font-weight:700;">' + escapeHtml(c.campaign_id + " — " + c.campaign_name) + '</div>' +
+      '<div style="color:var(--ink-3); font-size:var(--fs-0);">Campaign · ' + escapeHtml(a ? a.advertiser_name + " (" + a.tier + ")" : "") + '</div>';
+  }
+  const s = SEGMENTS.find(x => x.segment_id === id);
+  return '<div style="font-size:var(--fs-3); font-weight:700;">' + escapeHtml(s.segment_id + " — " + s.segment_name) + '</div>' +
+    '<div style="color:var(--ink-3); font-size:var(--fs-0);">Inventory segment · ' + escapeHtml(s.daypart + " · " + s.market) + '</div>';
+}
+
+function contextHtml(type, id) {
+  if (type === "campaign") {
+    const c = CAMPAIGNS.find(x => x.campaign_id === id);
+    const a = advOf(c.advertiser_id);
+    const s = segOf(c.segment_id);
+    const m = computeCampaignMetrics(c);
+    let out = "";
+    out += kv("Advertiser", escapeHtml(a ? a.advertiser_name + " — " + a.tier : "?"));
+    out += kv("Segment", escapeHtml(s ? s.segment_id + " " + s.segment_name : "?"));
+    out += kv("Guaranteed", escapeHtml(c.guaranteed));
+    out += kv("Contracted", c.contracted_impressions === null ? '<span class="badge warn">MISSING</span>' : num(c.contracted_impressions));
+    out += kv("Delivered", num(c.delivered_to_date));
+    out += kv("Flight", escapeHtml(c.flight_start + " → " + c.flight_end + "  (" + c.elapsed_days + "/" + c.total_flight_days + " days)"));
+    out += kv("Computed", m.missing
+      ? '<span class="badge warn">pacing cannot be computed — contracted missing</span>'
+      : 'pace <b>' + m.pace + '</b> · days left <b>' + m.days_remaining + '</b> · ' + m.percent_flight_elapsed + '% elapsed');
+    return out;
+  }
+  const s = SEGMENTS.find(x => x.segment_id === id);
+  const m = computeSegmentMetrics(s);
+  const bookedBy = CAMPAIGNS.filter(c => c.segment_id === id).map(c => c.campaign_id);
+  let out = "";
+  out += kv("Daypart / Market", escapeHtml(s.daypart + " · " + s.market));
+  out += kv("Available", num(s.available_impressions));
+  out += kv("Booked", num(s.booked_impressions));
+  out += kv("Current floor", "$" + s.current_floor_cpm.toFixed(2));
+  out += kv("Booked by", escapeHtml(bookedBy.length ? bookedBy.join(", ") : "none"));
+  out += kv("Computed", 'sell-through <b>' + m.sell_through + '%</b> · needed cut <b>' + m.needed_cut_percent + '%</b>' +
+    (m.oversold ? ' · <span class="badge danger">OVERSOLD</span>' : ''));
+  return out;
+}
+
+function renderWorkArea() {
+  const wa = document.getElementById("workArea");
+  if (!wa) return;
+  if (!selected) {
+    const hasKey = !!getApiKey();
+    const guide = hasKey
+      ? '<div style="margin-top:var(--sp-3);">Pick a case on the left — or a demo chip — to review it.</div>'
+      : '<div style="margin-top:var(--sp-3);">No API key yet. Open <b>Settings</b> (top-right) and paste your Anthropic key to begin.</div>' +
+        '<div style="margin-top:var(--sp-3);"><button class="btn primary" onclick="openSettings()">Open Settings</button></div>';
+    wa.innerHTML =
+      '<div class="empty">' +
+        '<div class="headline">Yield Action Review</div>' +
+        '<div style="max-width:520px; margin:0 auto;">An AI yield analyst for CTV ad inventory: it reviews campaign pacing and segment sell-through, then hands you ranked, cited actions to approve, edit, or escalate.</div>' +
+        guide +
+      '</div>';
+    return;
+  }
+  const type = selected.type, id = selected.id;
+  const policiesRead = kv("Policies read",
+    '<span class="chip cite">yield_policy.md</span> <span class="chip cite">rate_card.md</span>');
+  wa.innerHTML =
+    '<div class="stage" data-n="1">Input</div>' +
+    caseHeaderHtml(type, id) +
+    '<div class="stage" data-n="2">Context</div>' +
+    '<div style="margin:var(--sp-2) 0 var(--sp-4);">' + contextHtml(type, id) + policiesRead + '</div>' +
+    '<button class="btn primary" onclick="runCase(\'' + type + '\',\'' + id + '\')">Run agent</button>' +
+    '<div id="mainResult" style="margin-top:var(--sp-4);">' + renderResultBlock(id) + '</div>';
+}
+
+function updateTopMeta() {
+  const el = document.getElementById("topMeta");
+  if (el) el.textContent = "model " + MODEL + " · key " + (getApiKey() ? "saved" : "not set");
+}
+function openSettings() {
+  const p = document.getElementById("settingsPanel");
+  if (p) p.style.display = "block";
+}
+
+/* =========================================================================
+   EVALS VIEW — the five cases, run for real, judged by the human.
+   ========================================================================= */
+
+const evalResults = {};   // caseId -> { actual, verdict, note }
+let evalsLastRun = "";
+const EVALS_STORAGE = "ctv_yield_evals";
+
+function saveEvals() {
+  try {
+    localStorage.setItem(EVALS_STORAGE, JSON.stringify(evalResults));
+    localStorage.setItem(EVALS_STORAGE + "_lastrun", evalsLastRun);
+  } catch (e) {}
+}
+function loadEvals() {
+  try {
+    const s = localStorage.getItem(EVALS_STORAGE);
+    if (s) { const o = JSON.parse(s); Object.keys(o).forEach(k => { evalResults[k] = o[k]; }); }
+    evalsLastRun = localStorage.getItem(EVALS_STORAGE + "_lastrun") || "";
+  } catch (e) {}
+}
+
+function stat(cls, n, l, small) {
+  const nStyle = small ? ' style="font-size:var(--fs-1); font-weight:700;"' : "";
+  return '<div class="stat ' + cls + '"><div class="n"' + nStyle + '>' + escapeHtml(String(n)) +
+         '</div><div class="l">' + escapeHtml(l) + '</div></div>';
+}
+function renderScoreboard() {
+  const el = document.getElementById("scoreboard");
+  if (!el) return;
+  let pass = 0, needs = 0, fail = 0, run = 0;
+  EVAL_CASES.forEach(e => {
+    const r = evalResults[e.case_id];
+    if (!r) return;
+    if (r.actual && r.actual !== "Running…") run++;
+    if (r.verdict === "Pass") pass++;
+    else if (r.verdict === "Needs work") needs++;
+    else if (r.verdict === "Fail") fail++;
+  });
+  el.innerHTML =
+    stat("ok", pass, "Pass") +
+    stat("warn", needs, "Needs work") +
+    stat("danger", fail, "Fail") +
+    stat("", run + " / " + EVAL_CASES.length, "Cases run") +
+    stat("", evalsLastRun || "—", "Last run", true);
+}
+
+async function runEvalRow(caseId) {
+  const ec = EVAL_CASES.find(e => e.case_id === caseId);
+  if (!ec) return;
+  evalResults[caseId] = evalResults[caseId] || { actual: "", verdict: "", note: "" };
+  evalResults[caseId].actual = "Running…";
+  renderEvals();
+  const outcome = await runCase(ec.target_type, ec.target_id);
+  const p = lastResults[ec.target_id];
+  evalResults[caseId].actual = p
+    ? normalizeStatus(p.STATUS) + " · " + (p.ISSUE_TYPE || "") + " · " + (p.RECOMMENDED_ACTION || "")
+    : outcome;
+  evalResults[caseId].verdict = "";     // fresh result → re-judge every run
+  evalsLastRun = new Date().toLocaleString();
+  saveEvals();
+  renderEvals();
+}
+
+function setVerdict(caseId, v) {
+  evalResults[caseId] = evalResults[caseId] || { actual: "", verdict: "", note: "" };
+  evalResults[caseId].verdict = v;
+  saveEvals();
+  renderScoreboard();
+}
+function setNote(caseId, v) {
+  evalResults[caseId] = evalResults[caseId] || { actual: "", verdict: "", note: "" };
+  evalResults[caseId].note = v;
+  saveEvals();
+}
+
+function renderEvals() {
+  const el = document.getElementById("evalsTable");
+  if (!el) return;
+  const fieldStyle = "background:var(--bg-inset); color:var(--ink); border:1px solid var(--line); " +
+    "border-radius:var(--radius-sm); padding:4px 8px; font-family:var(--font-body); font-size:var(--fs-0);";
+  let html = '<table class="evals-table"><tr><th>Case</th><th>Expected behavior</th><th>Actual</th><th>Verdict</th><th>Notes</th></tr>';
+  EVAL_CASES.forEach(e => {
+    const r = evalResults[e.case_id] || { actual: "", verdict: "", note: "" };
+    const actual = r.actual ? escapeHtml(r.actual) : '<span style="color:var(--ink-3);">—</span>';
+    const opt = v => '<option' + (r.verdict === v ? " selected" : "") + '>' + v + '</option>';
+    const verdict =
+      '<select onchange="setVerdict(\'' + e.case_id + '\', this.value)" style="' + fieldStyle + '">' +
+        '<option value="">—</option>' + opt("Pass") + opt("Needs work") + opt("Fail") +
+      '</select>';
+    const note =
+      '<input type="text" value="' + escapeHtml(r.note || "") + '" placeholder="one-line note" ' +
+        'oninput="setNote(\'' + e.case_id + '\', this.value)" style="width:100%; box-sizing:border-box; ' + fieldStyle + '">';
+    html += '<tr>' +
+      '<td><b>' + escapeHtml(e.case_id) + '</b> ' + escapeHtml(e.case_name) +
+        '<div style="margin-top:var(--sp-2);"><button class="btn" onclick="runEvalRow(\'' + e.case_id + '\')">Run</button></div></td>' +
+      '<td>' + escapeHtml(e.expected_behavior) + '</td>' +
+      '<td>' + actual + '</td>' +
+      '<td>' + verdict + '</td>' +
+      '<td style="min-width:180px;">' + note + '</td>' +
+      '</tr>';
+  });
+  html += '</table>';
+  el.innerHTML = html;
+  renderScoreboard();
+}
+
+function showView(name) {
+  document.getElementById("consoleView").style.display = (name === "evals") ? "none" : "";
+  document.getElementById("evalsView").style.display = (name === "evals") ? "block" : "none";
+  document.getElementById("navConsole").className = "btn" + (name === "evals" ? "" : " primary");
+  document.getElementById("navEvals").className = "btn" + (name === "evals" ? " primary" : "");
+}
+/* Skin locked to "studio" (light) on the <html> element. Switcher removed. */
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+renderCaseList();
+renderDemoChips();
+renderWorkArea();
+renderRunLog();
+loadEvals();
+renderEvals();
+updateTopMeta();
+document.getElementById("navConsole").addEventListener("click", function () { showView("console"); });
+document.getElementById("navEvals").addEventListener("click", function () { showView("evals"); });
+document.getElementById("runAllBtn").addEventListener("click", runAll);
+document.getElementById("settingsBtn").addEventListener("click", function (e) {
+  e.stopPropagation();
+  const p = document.getElementById("settingsPanel");
+  p.style.display = (p.style.display === "none" || !p.style.display) ? "block" : "none";
+});
+// Click anywhere outside the panel (or press Escape) closes it.
+document.addEventListener("click", function (e) {
+  const p = document.getElementById("settingsPanel");
+  const btn = document.getElementById("settingsBtn");
+  if (p.style.display === "block" && !p.contains(e.target) && !btn.contains(e.target)) {
+    p.style.display = "none";
+  }
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") document.getElementById("settingsPanel").style.display = "none";
+});
+// Clicks INSIDE these panels never reach the deselect handler below, even if the
+// clicked node gets re-rendered away mid-click (the container stays in the event path).
+["caseList", "workPanel", "settingsPanel", "demoBar"].forEach(function (pid) {
+  const p = document.getElementById(pid);
+  if (p) p.addEventListener("click", function (e) { e.stopPropagation(); });
+});
+// Clicking anywhere else (background, top bar, right rail) clears the selection —
+// but never while the selected case is mid-run.
+document.addEventListener("click", function () {
+  if (!selected) return;
+  if (resultState[selected.id] === "running") return;   // keep the work area up while the agent thinks
+  selected = null;
+  renderCaseList();
+  renderWorkArea();
+});
+</script>
+
+</body>
+</html>

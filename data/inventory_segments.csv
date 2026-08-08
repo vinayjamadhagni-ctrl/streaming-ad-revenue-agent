@@ -1,0 +1,13 @@
+segment_id,segment_name,daypart,market,available_impressions,booked_impressions,current_floor_cpm
+S-01,Sports Prime,Prime,New York,8000000,8800000,42.00
+S-02,National News Daytime,Daytime,National,10000000,4000000,18.00
+S-03,Sports Weekend,Weekend,National,6000000,4500000,30.00
+S-04,Entertainment Prime,Prime,National,9000000,8100000,28.00
+S-05,Lifestyle Daytime,Daytime,National,5000000,4600000,16.00
+S-06,Kids Weekend,Weekend,National,4000000,3600000,14.00
+S-07,Finance News Prime,Prime,National,7000000,6650000,35.00
+S-08,Gaming Late Night,Late Night,National,3500000,2975000,12.00
+S-09,Retail Shopping Daytime,Daytime,National,6500000,5850000,20.00
+S-10,Local News Prime,Prime,Chicago,4500000,3825000,22.00
+S-11,Travel Outdoor Weekend,Weekend,National,5500000,4675000,19.00
+S-12,QSR Food All Day,All Day,National,8000000,6800000,15.00

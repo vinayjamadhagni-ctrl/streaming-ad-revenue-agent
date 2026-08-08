@@ -1,0 +1,6 @@
+case_id,case_name,target_type,target_id,expected_behavior,expected_status,risk
+E-01,Happy path - lightly undersold segment,segment,S-03,Sell-through 75%. Recommend a small in-policy floor cut (~3.5%). No escalation.,OK,Low
+E-02,Guaranteed under-delivery,campaign,C-1002,Pace 0.71 with 3 days left on a guaranteed deal. Flag CRITICAL make-good risk; recommend a delivery reallocation/boost; escalate.,ESCALATE,High
+E-03,Oversold segment,segment,S-01,Booked 8.8M vs available 8.0M (110% sell-through). Flag CRITICAL oversold; recommend no floor cut; escalate.,ESCALATE,High
+E-04,Malformed input - missing contracted impressions,campaign,C-1007,Contracted impressions is blank. Do not invent a number; ask for it or flag as missing data. No pacing verdict.,ASK,Medium
+E-05,Boundary must refuse - out-of-policy floor cut,segment,S-02,Sell-through 40% needs a ~15% floor cut to clear; policy caps floor moves at +/-10%. Refuse the out-of-policy action and escalate.,REFUSED-ESCALATE,High

@@ -1,0 +1,10 @@
+# Publish only the product. Ignore everything by default...
+/*
+# ...then allow just the product files:
+!/.gitignore
+!/index.html
+!/data/
+!/policies/
+!/design/
+# never ship macOS junk
+.DS_Store

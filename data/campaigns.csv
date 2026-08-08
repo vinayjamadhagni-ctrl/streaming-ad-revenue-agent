@@ -1,0 +1,16 @@
+campaign_id,advertiser_id,segment_id,campaign_name,guaranteed,contracted_impressions,delivered_to_date,flight_start,flight_end,total_flight_days,elapsed_days
+C-1001,A-01,S-03,Peak Athletics Q3 Guarantee,yes,4000000,1960000,2026-07-22,2026-08-21,30,15
+C-1002,A-02,S-01,AutoLux Prime Launch,yes,5000000,3195000,2026-07-10,2026-08-09,30,27
+C-1003,A-03,S-05,GreenGrocer Always-On,no,3000000,1380000,2026-07-07,2026-09-05,60,30
+C-1004,A-04,S-02,VitalWell Wellness Push,yes,2400000,1252800,2026-07-25,2026-08-14,20,12
+C-1005,A-05,S-07,NorthBank Brand Push,yes,6000000,3264000,2026-07-20,2026-08-19,30,17
+C-1006,A-06,S-09,ShopRight BOGO Blast,no,1000000,445000,2026-07-31,2026-08-14,14,6
+C-1007,A-02,S-03,AutoLux Sports Add-On,yes,,900000,2026-07-17,2026-08-16,30,20
+C-1008,A-07,S-11,Wanderlust Summer Escapes,yes,4500000,3384000,2026-07-01,2026-08-15,45,36
+C-1009,A-08,S-04,CrunchCo Snack Season,no,2000000,780000,2026-07-24,2026-08-23,30,13
+C-1010,A-09,S-06,SureShield Open Enrollment,yes,8000000,5173000,2026-06-27,2026-08-26,60,40
+C-1011,A-10,S-08,PixelForge GamingCon,no,800000,372000,2026-08-01,2026-08-11,10,5
+C-1012,A-03,S-10,GreenGrocer Local Chicago,no,1500000,864500,2026-07-18,2026-08-17,30,19
+C-1013,A-11,S-01,Regence Prestige Exclusive,yes,3600000,1663200,2026-07-23,2026-08-22,30,14
+C-1014,A-12,S-12,QuickBite Value Menu,yes,2100000,950000,2026-07-27,2026-08-17,21,10
+C-1015,A-05,S-07,NorthBank Retargeting,no,2500000,1650000,2026-07-15,2026-08-14,30,22
