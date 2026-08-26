@@ -8,3 +8,4 @@
 !/design/
 # never ship macOS junk
 .DS_Store
+!/README.md
